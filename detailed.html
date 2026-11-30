@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trend Following Backtest - BTC signal, sell everything</title>
+<script src="lightweight-charts.js"></script>
+<script src="prices.js"></script>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#4f8cff;--red:#f0616d;--green:#3fb950;--gold:#f2b84b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+  h1{font-size:34px;margin:0 0 6px}
+  h2{font-size:22px;margin:40px 0 14px;border-left:4px solid var(--gold);padding-left:10px}
+  .sub{color:var(--mut);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  .kpi .lbl{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  .kpi .val{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpi .note{color:var(--mut);font-size:13px}
+  .pos{color:var(--green)} .neg{color:var(--red)} .gold{color:var(--gold)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.buy{background:rgba(79,140,255,.18);color:var(--blue)} .pill.sell{background:rgba(240,97,109,.18);color:var(--red)}
+  .pill.open{background:rgba(242,184,75,.18);color:var(--gold)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+  th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}
+  input{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;width:100%;font-variant-numeric:tabular-nums}
+  input:focus{outline:2px solid var(--blue);border-color:transparent}
+  .flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+  .flow .step{flex:1;min-width:200px;text-align:center}
+  .flow .arrow{align-self:center;color:var(--mut);font-size:26px}
+  .big{font-size:40px}
+  .warn{border-left:4px solid var(--gold);background:rgba(242,184,75,.08);padding:12px 14px;border-radius:8px;margin-top:12px;font-size:14px}
+  .mut{color:var(--mut)}
+  .result{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  footer{margin-top:50px;border-top:1px solid var(--line);padding-top:20px;color:var(--mut);font-size:14px}
+  footer b{color:var(--txt)}
+  .verdict{font-size:19px;font-weight:600;padding:16px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(63,185,80,.15),rgba(63,185,80,0));border:1px solid rgba(63,185,80,.4)}
+.chartbox{height:340px;margin-top:10px;border-radius:10px;overflow:hidden}
+  .chartbox.big{height:440px}
+  .ibox{background:#0d1117;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;font-variant-numeric:tabular-nums}
+  .ibox>div{padding:2px 0}
+  .hover{font-size:12px;color:var(--mut);margin-top:6px;min-height:18px;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a href="index.html" style="display:inline-block;color:#4f8cff;margin-bottom:14px;font-weight:600;text-decoration:none">← Back to the 60-second version</a>
+
+<h1>📈 Trend Following Backtest</h1>
+<p class="sub">BTC is the signal. When BTC says BUY, buy everything. When BTC says SELL, sell <b>everything</b> (BTC + every altcoin) the same day. One buy and one sell per coin.</p>
+
+<h2>The rules</h2>
+<div class="flow">
+  <div class="card step"><div class="big">🟦</div><b>BTC closes ABOVE the top of the pink band</b><div class="mut">Trend turned up</div><div style="margin-top:8px"><span class="pill buy">BUY BTC + ALTS</span></div></div>
+  <div class="arrow">→</div>
+  <div class="card step"><div class="big">🧘</div><b>BTC stays above or inside the band</b><div class="mut">Do nothing. Hold.</div><div style="margin-top:8px"><span class="pill open">HOLD</span></div></div>
+  <div class="arrow">→</div>
+  <div class="card step"><div class="big">🟥</div><b>BTC closes BELOW the bottom of the band</b><div class="mut">Trend broke down</div><div style="margin-top:8px"><span class="pill sell">SELL EVERYTHING</span></div></div>
+</div>
+<p class="mut" style="font-size:14px">Pink band = 50-period average, plus or minus 3%. The cushion stops tiny wiggles from faking us out.</p>
+
+<h2>Scoreboard: % gain if you followed these entries and exits</h2>
+<div class="grid g4" id="kpis"></div>
+<div class="verdict" id="verdict" style="margin-top:16px"></div>
+
+<h2>🔍 Double-check: what the numbers really say</h2>
+<div class="card">
+  <p style="margin-top:0"><b>You were right to question it.</b> The numbers are real, but two different charts got mixed together.</p>
+  <div class="grid g2">
+    <div class="ibox" style="border-left:4px solid #9fb7ff"><b>Daily chart = fast average</b><div class="mut" style="font-size:14px">Average of the last <b>50 days</b>. Your indicator is named "50W", but on a daily chart it averages 50 <i>days</i>. On Sep 14 that average was 71,413, so the top line was 73,555. BTC at 78,175 was 6% above it. That's why "close 78,175 vs top 73,555" looked odd: BTC was already way above the line.</div></div>
+    <div class="ibox" style="border-left:4px solid #f2b84b"><b>Weekly chart = slow average</b><div class="mut" style="font-size:14px">Average of the last <b>50 weeks</b> (about a year). On Sep 14 that average was 78,788, so the top line was 81,152. BTC's weekly close was 81,160, <b>right on</b> the line. That's the chart you were looking at when you picked Sep 14.</div></div>
+  </div>
+  <p style="margin-bottom:6px"><b>What happened:</b> your BUY came from the <b>weekly</b> chart and your SELL came from the <b>daily</b> chart. Each chart has its own signal dates:</p>
+  <div style="overflow-x:auto"><svg viewBox="0 0 1000 150" width="100%" style="min-width:640px">
+    <line x1="30" y1="75" x2="970" y2="75" stroke="#30363d" stroke-width="3"/>
+    <g font-size="13" text-anchor="middle" font-family="-apple-system,sans-serif">
+      <circle cx="90" cy="75" r="9" fill="#9fb7ff"/><text x="90" y="45" fill="#9fb7ff" font-weight="700">Jul 20</text><text x="90" y="105" fill="#e6edf3">DAILY BUY</text><text x="90" y="122" fill="#8b949e">BTC 65,213</text>
+      <circle cx="470" cy="75" r="9" fill="#f2b84b"/><text x="470" y="45" fill="#f2b84b" font-weight="700">Sep 14 wk</text><text x="470" y="105" fill="#e6edf3">WEEKLY BUY (your buy)</text><text x="470" y="122" fill="#8b949e">BTC 78,175 (Mon) / 81,160 (wk close)</text>
+      <circle cx="700" cy="75" r="9" fill="#9fb7ff"/><text x="700" y="45" fill="#9fb7ff" font-weight="700">Oct 29</text><text x="700" y="105" fill="#e6edf3">DAILY SELL</text><text x="700" y="122" fill="#8b949e">BTC 77,780</text>
+      <circle cx="790" cy="75" r="7" fill="#f0616d"/><text x="790" y="30" fill="#f0616d" font-weight="700">Nov 5</text><text x="790" y="45" fill="#8b949e">your sell</text>
+      <circle cx="900" cy="75" r="9" fill="#f2b84b"/><text x="900" y="45" fill="#f2b84b" font-weight="700">Nov 9 wk</text><text x="900" y="105" fill="#e6edf3">WEEKLY SELL</text><text x="900" y="122" fill="#8b949e">BTC 65,315</text>
+    </g></svg></div>
+  <p style="margin:6px 0"><b>Same 6 coins, 3 ways to follow the rule</b> (BTC decides for everything; prices = Coinbase closes, HYPE = KuCoin):</p>
+  <div style="overflow-x:auto"><table id="ruleTable"></table></div>
+  <div class="warn">🧠 <b>Takeaway:</b> the rule you use changes the result a lot. Daily-only caught the whole move (in Jul 20, out Oct 29). Weekly-only bought late and sold late, after the drop. Your mix landed in between. This is <b>one window only</b>; the daily rule will also give more fake-outs in choppy markets. Next step: run the daily rule and the weekly rule over 2018 to 2026 and see which wins over many trades.</div>
+  <p class="mut" style="font-size:13px;margin-bottom:0">Fixed on this page: the BUY/SELL boxes under each chart now follow the Weekly/Daily switch, so the numbers always match the chart you're looking at.</p>
+</div>
+
+<h2>Each coin: buy day vs sell day</h2>
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  <div><b>Charts = same view as your TradingView screenshots.</b> <span class="mut">Green BUY = Sep 14. Red SELL = Nov 5 (on weekly: the week of Nov 2).</span>
+    <div class="legend"><span><i style="background:#4f8cff"></i>price (close)</span><span><i style="background:#9fb7ff"></i>50 SMA</span><span><i style="background:#f0616d"></i>±3% band</span><span>🟩 BUY</span><span>🟥 SELL</span></div></div>
+  <div><button id="btnW" onclick="setTF('weekly')">Weekly</button> <button id="btnD" class="ghost" onclick="setTF('daily')">Daily</button></div>
+</div>
+<div id="trades" class="grid" style="margin-top:16px"></div>
+<div class="warn">🔎 <b>Weekly vs daily, honest read:</b> on the <b>weekly</b> BTC chart, the Sep 14 week closed right on the top line (TradingView 81,150 vs 81,158 top), and the Nov 2 week closed <b>inside</b> the band (74,718 vs 73,231 bottom). The weekly chart alone would have sold one week later (week of Nov 9, BTC ~65.3k). The <b>daily</b> chart gave the Nov 5 sell we used.</div>
+<p class="mut" style="font-size:13px">Charts drawn with TradingView's own Lightweight Charts library. Prices: Coinbase public feed (HYPE from KuCoin, because Coinbase only has it since Feb). They match your TradingView weekly 50 SMA numbers: BTC 78,788 vs your 78,794; PEPE 0.00000407 vs 0.00000407; ZRO 1.392 vs 1.392; ZEC 476.11 vs 476.08; HYPE 46.78 vs 46.76; PUMP 0.002518 vs 0.002519. The BUY/SELL boxes under each chart use your TradingView daily Data Window numbers (* = worked out from the 50 SMA, cut off in screenshot). Scroll or pinch a chart to zoom.</p>
+
+<h2>💰 Live calculator: what it meant in dollars</h2>
+<div class="card">
+  <label style="display:block;max-width:300px">Total money in on Sep 14 ($)<input id="cap" type="number" value="10000"></label>
+  <table style="margin-top:14px">
+    <thead><tr><th>Coin</th><th>% of money</th><th>$ in</th><th>System result</th><th>$ out (Nov 5)</th><th>Price today <span style="text-transform:none">(optional)</span></th><th>If you held</th></tr></thead>
+    <tbody id="calcRows"></tbody>
+    <tfoot><tr><td><b>Total</b></td><td id="wSum"></td><td id="inSum"></td><td id="sysPct"></td><td id="outSum"></td><td></td><td id="holdSum"></td></tr></tfoot>
+  </table>
+  <p class="mut" style="font-size:13px">Type today's price for each coin to see "follow the system" vs "just hold." Your inputs save in this browser. "Price today" is pre-filled with Coinbase prices from Nov 28. Type over any of them.</p>
+  <div id="barWrap" style="margin-top:12px"></div>
+</div>
+
+<h2>🔍 How to validate this yourself</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>Claim</th><th>Data you gave me</th><th>How to check it</th></tr></thead>
+    <tbody id="valRows"></tbody>
+  </table>
+  <div class="warn">⚠️ <b>Indicator check:</b> on the <b>daily</b> chart, "50W SMA" equals "SMA 50 close" exactly, and BTC's jumped $10k in 7 weeks. So on the daily chart it is really a <b>50-day</b> average. The weekly BTC market-cap chart agreed on both dates, so these trades hold up either way. Pick one as "official" for future tests.</div>
+  <div class="warn" style="border-color:var(--blue);background:rgba(79,140,255,.08)">ℹ️ Band values marked * were cut off in your screenshots (PEPE, ZRO and ZEC bottoms, HYPE Sep 14 bottom, ZRO Sep 14 top), so I figured them: 50 SMA × 0.97 (bottom) or × 1.03 (top). They don't change any result, only the picture. Sell date = Nov 5 close (BTC signal fired Nov 2 to 9).</div>
+</div>
+
+<footer>
+  <p><b>What you'll need next:</b> (1) Sep 14 + Nov 5 Data Window screenshots for any other coins you want tested (ETH, SOL...); (2) today's prices to compare vs holding; (3) older BTC buy/sell signals (2018, 2022 bears) so we have 8 to 10+ trades, not 1; (4) decide: daily band or weekly market-cap band as the official signal. No new accounts or costs.</p>
+  <p><b>Est. tokens this task (so far):</b> ~220k &nbsp;·&nbsp; <b>Rough cost:</b> ~$4.40</p>
+  <p>All numbers also saved in <code>backtest-data.json</code> and <code>README.md</code> in this folder. Backtest of past signals, not advice. Updated 2026-11-28.</p>
+</footer>
+</div>
+
+<script>
+// ===== ONE BUY + ONE SELL PER ASSET. Add new coins here. =====
+const SIGNAL = { buy:"Mon Sep 14 2026", sell:"Thu Nov 5 2026" };
+const ASSETS = [
+  { sym:"BTC", pair:"BTCUSD", today:59554.4,
+    buy:{ close:78174.91, sma:71413.00, upper:73555.39, lower:69270.61 },
+    sell:{ close:76010.12, sma:81992.66, upper:84452.44, lower:79532.88 } },
+  { sym:"PEPE", pair:"PEPEUSD", today:0.00000347,
+    buy:{ close:0.0000034532, sma:0.0000032174, upper:0.0000033139, lower:0.0000031209, lowerCalc:true },
+    sell:{ close:0.0000047843, sma:0.0000043595, upper:0.0000044903, lower:0.0000042287, lowerCalc:true } },
+  { sym:"ZRO", pair:"ZROUSDC (Binance)", today:1.0812,
+    buy:{ close:0.985, sma:0.939, upper:0.9672, lower:0.9108, upperCalc:true, lowerCalc:true },
+    sell:{ close:1.589, sma:1.751, upper:1.804, lower:1.6985, lowerCalc:true } },
+  { sym:"ZEC", pair:"ZECUSD (Zcash)", today:733.32,
+    buy:{ close:1163.68, sma:727.25, upper:749.07, lower:705.43, lowerCalc:true },
+    sell:{ close:1278.92, sma:1318.59, upper:1358.15, lower:1279.03, lowerCalc:true } },
+  { sym:"HYPE", pair:"HYPEHUSD (Hyperliquid)", today:63.56,
+    buy:{ close:80.325, sma:69.362, upper:71.443, lower:67.281, lowerCalc:true },
+    sell:{ close:76.607, sma:85.734, upper:88.306, lower:83.162 } },
+  { sym:"PUMP", pair:"PUMPUSDC (Coinbase)", today:0.002574,
+    buy:{ close:0.003677, sma:0.003414, upper:0.003516, lower:0.003311 },
+    sell:{ close:0.003864, sma:0.004784, upper:0.004928, lower:0.004641 } }
+];
+
+const tiny = n => n < 0.0001;
+const px = n => tiny(n) ? n.toFixed(10) : n < 1 ? String(+n.toPrecision(4)) : n.toLocaleString(undefined,{maximumFractionDigits:n>=1000?2:3});
+const usd = n => "$"+Math.round(n).toLocaleString();
+const pct = n => (n>=0?"+":"")+(n*100).toFixed(2)+"%";
+const cls = n => n>=0?"pos":"neg";
+const ret = a => a.sell.close/a.buy.close-1;
+
+function bandSVG(p, kind){
+  const lo=Math.min(p.lower,p.close)*0.985, hi=Math.max(p.upper,p.close)*1.015, H=170;
+  const y=v=>H-10-(v-lo)/(hi-lo)*(H-20);
+  const dot = p.close>p.upper ? "#4f8cff" : p.close<p.lower ? "#f0616d" : "#f2b84b";
+  return `<svg viewBox="0 0 280 ${H}" width="100%" style="max-width:320px">
+    <rect x="70" y="${y(p.upper)}" width="90" height="${y(p.lower)-y(p.upper)}" fill="rgba(240,97,109,.18)" stroke="#f0616d"/>
+    <line x1="70" x2="160" y1="${y(p.sma)}" y2="${y(p.sma)}" stroke="#4f8cff" stroke-width="2"/>
+    <text x="165" y="${y(p.upper)+4}" fill="#f0616d" font-size="11">top ${px(p.upper)}${p.upperCalc?"*":""}</text>
+    <text x="165" y="${y(p.sma)+4}" fill="#4f8cff" font-size="11">avg ${px(p.sma)}</text>
+    <text x="165" y="${y(p.lower)+4}" fill="#f0616d" font-size="11">bottom ${px(p.lower)}${p.lowerCalc?"*":""}</text>
+    <circle cx="115" cy="${y(p.close)}" r="8" fill="${dot}" stroke="#fff" stroke-width="2"/>
+    <text x="62" y="${y(p.close)+4}" fill="#fff" font-size="12" font-weight="700" text-anchor="end">${px(p.close)}</text>
+    <text x="62" y="${y(p.close)+18}" fill="#8b949e" font-size="10" text-anchor="end">close</text>
+  </svg>`;
+}
+function fmtGap(c,line,below){const g=Math.abs(c/line-1)*100;return `${g<0.1?px(Math.abs(c-line))+' (tiny)':g.toFixed(1)+'%'} ${c>line?'ABOVE':'BELOW'}`;}
+function where(p){ return p.close>p.upper?"ABOVE the band":p.close<p.lower?"BELOW the band":"INSIDE the band"; }
+
+function wkVals(sym,date){
+  const w=PRICE_DATA[sym].weekly, i=w.findIndex(x=>x[0]===date); if(i<49) return null;
+  let m=0; for(let j=i-49;j<=i;j++) m+=w[j][1]; m/=50;
+  return {close:w[i][1], sma:m, upper:m*1.03, lower:m*0.97};
+}
+function infoBox(kind,a,msg,s,label,sub){
+  const isB=kind==='buy', col=isB?'#3fb950':'#f0616d';
+  const row=(l,v,c)=>`<div style="display:flex;justify-content:space-between"><span class="mut">${l}</span><b style="color:${c||'var(--txt)'}">${v}</b></div>`;
+  return `<div class="ibox" style="border-left:4px solid ${col}">
+    <div style="margin-bottom:2px"><span class="pill ${kind}" style="${isB?'background:rgba(63,185,80,.18);color:#3fb950':''}">${isB?'BUY':'SELL'}</span> <b>${label}</b></div>
+    <div class="mut" style="font-size:12px;margin-bottom:6px">${sub}</div>
+    ${row('Close',px(s.close))}
+    ${row('Top of band (+3%)',px(s.upper)+(s.upperCalc?'*':''),'#f0616d')}
+    ${row('50 SMA (avg)',px(s.sma),'#9fb7ff')}
+    ${row('Bottom of band (−3%)',px(s.lower)+(s.lowerCalc?'*':''),'#f0616d')}
+    <div class="mut" style="font-size:13px;margin-top:6px">${msg}</div></div>`;
+}
+function renderRuleTable(){
+  const g=(s,k,d)=>{const r=PRICE_DATA[s][k].find(x=>x[0]===d);return r?r[1]:null};
+  const rules=[['Daily only','daily','2026-07-20','daily','2026-10-29','Buy Jul 20 → Sell Oct 29'],['Your mix','daily','2026-09-14','daily','2026-11-05','Buy Sep 14 → Sell Nov 5'],['Weekly only','weekly','2026-09-14','weekly','2026-11-09','Buy wk Sep 14 → Sell wk Nov 9']];
+  let h='<thead><tr><th>Rule</th>'+ASSETS.map(a=>`<th>${a.sym}</th>`).join('')+'<th>Average</th></tr></thead><tbody>';
+  rules.forEach(([n,k1,d1,k2,d2,desc])=>{let sum=0;const cells=ASSETS.map(a=>{const r=g(a.sym,k2,d2)/g(a.sym,k1,d1)-1;sum+=r;return `<td class="${cls(r)}">${pct(r)}</td>`;}).join('');const av=sum/ASSETS.length;h+=`<tr><td><b>${n}</b><div class="mut" style="font-size:12px">${desc}</div></td>${cells}<td class="${cls(av)}"><b>${pct(av)}</b></td></tr>`;});
+  document.getElementById('ruleTable').innerHTML=h+'</tbody>';
+}
+function renderTrades(){
+  document.getElementById("trades").innerHTML = ASSETS.map(a=>{
+    const r=ret(a);
+    const isBtc=a.sym==="BTC";
+    const wk=TF==='weekly';
+    const B = wk ? wkVals(a.sym,'2026-09-14') : a.buy;
+    const S = wk ? wkVals(a.sym,'2026-11-02') : a.sell;
+    const bLabel = wk ? 'Week of Sep 14 (weekly candle)' : SIGNAL.buy;
+    const sLabel = wk ? 'Week of Nov 2 (contains Nov 5)' : SIGNAL.sell;
+    const sub = wk ? `Weekly numbers · 50-WEEK average · ${PRICE_DATA[a.sym].src} weekly close` : 'Daily numbers · 50-DAY average · your TradingView Data Window';
+    let buyMsg, sellMsg;
+    if(isBtc && !wk){
+      buyMsg = `BTC closed ${fmtGap(B.close,B.upper)} the top line, so it was in BUY territory. ⚠️ But it had already been above this daily band since <b>Jul 20</b>; Sep 14 was not a new daily signal.`;
+      sellMsg = `✅ BTC closed ${fmtGap(S.close,S.lower,true)} the bottom line = SELL. (First daily close below was <b>Oct 29</b>; it popped back above on Nov 4, then fell under again Nov 5.)`;
+    } else if(isBtc && wk){
+      buyMsg = `✅ Weekly close ${fmtGap(B.close,B.upper)} the top line = weekly BUY (barely). On TradingView it was $7 short.`;
+      sellMsg = `⚠️ Weekly close was still INSIDE the band, so the weekly rule says HOLD. Weekly SELL came 1 week later (week of Nov 9, close 65,315).`;
+    } else {
+      buyMsg = `${a.sym} was ${where(B)} on its own ${wk?'weekly':'daily'} chart. Bought because BTC said buy.`;
+      sellMsg = (S.close>S.upper?`👀 ${a.sym} was still ABOVE its own ${wk?'weekly':'daily'} band. Sold only because BTC said sell.`:`${a.sym} was ${where(S)} on its own ${wk?'weekly':'daily'} chart. Sold because BTC said sell.`);
+    }
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div><b style="font-size:22px">${a.sym}</b> <span class="mut">${a.pair} · result = your Sep 14 → Nov 5 daily closes</span></div>
+        <div style="text-align:right"><div class="result ${cls(r)}">${pct(r)}</div><div class="mut" style="font-size:13px">${px(a.buy.close)} → ${px(a.sell.close)}</div></div>
+      </div>
+      <div class="mut" style="font-size:12px;margin-top:10px" id="tf-${a.sym}"></div>
+      <div class="chartbox" id="chart-${a.sym}"></div>
+      <div class="hover" id="hv-${a.sym}">Hover the chart to read price, 50 SMA and band on any date.</div>
+      <div class="grid g2" style="margin-top:10px">
+        ${infoBox('buy',a,buyMsg,B,bLabel,sub)}
+        ${infoBox('sell',a,sellMsg,S,sLabel,sub)}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ===== CALCULATOR =====
+const saved = JSON.parse(localStorage.getItem("tfbt_v3")||"{}");
+const state = ASSETS.map(a=>({ w: saved[a.sym]?.w ?? (100/ASSETS.length), t: saved[a.sym]?.t ?? a.today }));
+function save(){ const o={}; ASSETS.forEach((a,i)=>o[a.sym]=state[i]); localStorage.setItem("tfbt_v3",JSON.stringify(o)); }
+function renderCalc(){
+  document.getElementById("calcRows").innerHTML = ASSETS.map((a,i)=>`<tr>
+    <td><b>${a.sym}</b></td>
+    <td><input type="number" value="${state[i].w}" oninput="state[${i}].w=+this.value;save();calc()" style="max-width:90px"></td>
+    <td id="in${i}"></td><td class="${cls(ret(a))}">${pct(ret(a))}</td><td id="out${i}"></td>
+    <td><input type="number" step="any" value="${state[i].t}" placeholder="${tiny(a.buy.close)?'e.g. 0.0000030':''}" oninput="state[${i}].t=this.value;save();calc()" style="max-width:150px"></td>
+    <td id="h${i}" class="mut">-</td></tr>`).join("");
+}
+function calc(){
+  const cap=+document.getElementById("cap").value||0;
+  const wSum=state.reduce((s,x)=>s+(+x.w||0),0)||1;
+  let inT=0,outT=0,holdT=0,holdKnown=true;
+  ASSETS.forEach((a,i)=>{
+    const inn=cap*(+state[i].w||0)/wSum, out=inn*(1+ret(a));
+    inT+=inn; outT+=out;
+    document.getElementById("in"+i).textContent=usd(inn);
+    const o=document.getElementById("out"+i); o.textContent=usd(out); o.className=cls(out-inn);
+    const h=document.getElementById("h"+i), t=+state[i].t;
+    if(t>0){ const hv=inn*t/a.buy.close; holdT+=hv; h.textContent=`${usd(hv)} (${pct(t/a.buy.close-1)})`; h.className=cls(hv-inn); }
+    else { holdKnown=false; h.textContent="add today's price"; h.className="mut"; }
+  });
+  document.getElementById("wSum").textContent=Math.round(wSum)+"%";
+  document.getElementById("inSum").textContent=usd(inT);
+  const sp=outT/inT-1; const s=document.getElementById("sysPct"); s.textContent=pct(sp); s.className=cls(sp);
+  const os=document.getElementById("outSum"); os.innerHTML=`<b>${usd(outT)}</b>`; os.className=cls(sp);
+  document.getElementById("holdSum").innerHTML = holdKnown ? `<b class="${cls(holdT-inT)}">${usd(holdT)}</b>` : `<span class="mut">need all prices</span>`;
+  const max=Math.max(inT,outT,holdKnown?holdT:0)||1;
+  const bar=(l,v,c)=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:140px" class="mut">${l}</div><div style="flex:1;background:#0d1117;border-radius:6px"><div style="width:${v/max*100}%;background:${c};height:26px;border-radius:6px"></div></div><div style="width:110px;text-align:right">${usd(v)}</div></div>`;
+  let html=bar("Put in",inT,"#8b949e")+bar("Followed system",outT,"#3fb950");
+  if(holdKnown){ html+=bar("Just held",holdT,"#f0616d")+`<p style="font-size:18px;margin:10px 0 0">The system ${outT>=holdT?`<b class="pos">beat holding by ${usd(outT-holdT)}</b>`:`<b class="neg">trailed holding by ${usd(holdT-outT)}</b>`}.</p>`; }
+  document.getElementById("barWrap").innerHTML=html;
+  renderKPIs(sp);
+}
+
+function renderKPIs(port){
+  const k=(l,v,c,n)=>`<div class="card kpi"><div class="lbl">${l}</div><div class="val ${c}">${v}</div><div class="note">${n}</div></div>`;
+  document.getElementById("kpis").innerHTML =
+    ASSETS.map(a=>k(a.sym, pct(ret(a)), cls(ret(a)), `${px(a.buy.close)} → ${px(a.sell.close)}`)).join("") +
+    k("Your mix", pct(port), cls(port), "based on the % split in the calculator") +
+    k("Coins tested", ASSETS.length, "gold", "1 signal, same dates for all");
+  const btc=ASSETS[0], best=[...ASSETS].sort((x,y)=>ret(y)-ret(x))[0];
+  document.getElementById("verdict").innerHTML =
+    `BTC lost a little (${pct(ret(btc))}) but dodged the drop after Nov 5. ${best.sym!=="BTC"?`<b>${best.sym}</b> made <b class="pos">${pct(ret(best))}</b> in the same window.`:""} Mixed together: <b class="${cls(port)}">${pct(port)}</b> in 52 days.`;
+}
+
+function renderVal(){
+  const rows=[];
+  ASSETS.forEach(a=>{
+    rows.push(`<tr><td>${a.sym} result = ${pct(ret(a))}</td><td>Sell close ${px(a.sell.close)} ÷ buy close ${px(a.buy.close)}</td><td>Calculator: ${tiny(a.buy.close)?(a.sell.close*1e5).toFixed(5)+" ÷ "+(a.buy.close*1e5).toFixed(5):a.sell.close+" ÷ "+a.buy.close} = ${(a.sell.close/a.buy.close).toFixed(4)}, then minus 1.</td></tr>`);
+  });
+  rows.push(`<tr><td>Sep 14 was a real BUY</td><td>BTC close 78,174.91 &gt; top of band 73,555.39</td><td>TradingView, BTCUSD 1D, Data Window on Sep 14.</td></tr>`);
+  rows.push(`<tr><td>Nov 5 was a real SELL</td><td>BTC close 76,010.12 &lt; bottom of band 79,532.88</td><td>Same chart, Nov 5.</td></tr>`);
+  rows.push(`<tr><td>The chart prices are real</td><td>Coinbase Sep 14 BTC close 78,175.01 vs your TradingView 78,174.91. Coinbase 50-day SMA 71,414 vs yours 71,413. Weekly 50W SMA 78,788 vs yours 78,793.70.</td><td>Open <code>price-data/</code> in this folder (raw Coinbase files), or compare any date on TradingView.</td></tr>`);
+  rows.push(`<tr><td>Weekly chart agrees</td><td>BTC market cap 1W: above band week of Sep 14 (~1.62T), below band week of Nov 2 (~1.46T vs ~1.47T)</td><td>CRYPTOCAP:BTC weekly, hover those candles.</td></tr>`);
+  document.getElementById("valRows").innerHTML=rows.join("");
+}
+
+
+// ===== CHARTS (TradingView Lightweight Charts) =====
+function smaBand(series,n){const out=[];for(let i=n-1;i<series.length;i++){let s=0;for(let j=i-n+1;j<=i;j++)s+=series[j][1];s/=n;out.push({time:series[i][0],sma:s,up:s*1.03,lo:s*0.97});}return out;}
+function drawChart(el,series,n,fromDate,buyT,sellT,h,a){
+  const tinyP=series[series.length-1][1]<0.01;
+  const chart=LightweightCharts.createChart(el,{height:h,layout:{background:{color:'#0d1117'},textColor:'#8b949e'},grid:{vertLines:{color:'#1c2128'},horzLines:{color:'#1c2128'}},rightPriceScale:{borderColor:'#30363d',scaleMargins:{top:0.2,bottom:0.2}},timeScale:{borderColor:'#30363d'},localization:{priceFormatter:v=>tinyP?(v<0.0001?v.toFixed(8):v.toFixed(6)):v.toLocaleString(undefined,{maximumFractionDigits:v<10?3:0})},crosshair:{mode:0},handleScale:{axisPressedMouseMove:true}});
+  const band=smaBand(series,n).filter(b=>b.time>=fromDate);
+  const up=chart.addAreaSeries({lineColor:'#f0616d',lineWidth:1,topColor:'rgba(240,97,109,.22)',bottomColor:'rgba(240,97,109,.22)',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
+  const lo=chart.addAreaSeries({lineColor:'#f0616d',lineWidth:1,topColor:'#0d1117',bottomColor:'#0d1117',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
+  const sma=chart.addLineSeries({color:'#9fb7ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  up.setData(band.map(b=>({time:b.time,value:b.up})));lo.setData(band.map(b=>({time:b.time,value:b.lo})));sma.setData(band.map(b=>({time:b.time,value:b.sma})));
+  const vis=series.filter(d=>d[0]>=fromDate), all=vis.map(d=>d[1]).concat(band.map(b=>b.up),band.map(b=>b.lo));
+  const mn=Math.min(...all), mx=Math.max(...all);
+  const price=chart.addLineSeries({color:'#4f8cff',lineWidth:2.5,priceLineVisible:false,autoscaleInfoProvider:()=>({priceRange:{minValue:mn,maxValue:mx}})});
+  price.setData(series.filter(d=>d[0]>=fromDate).map(d=>({time:d[0],value:d[1]})));
+  price.setMarkers([{time:buyT,position:'belowBar',color:'#3fb950',shape:'arrowUp',size:1},{time:sellT,position:'aboveBar',color:'#f0616d',shape:'arrowDown',size:1}]);
+  // labels pinned in the empty strip: BUY at bottom, SELL at top (never on the price line)
+  el.style.position='relative';
+  const mk=(txt,bg,pos)=>{const t=document.createElement('div');t.textContent=txt;t.style.cssText=`position:absolute;${pos}:6px;z-index:3;background:${bg};color:#fff;font:700 12px -apple-system,sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.4)`;el.appendChild(t);return t;};
+  const tb=mk('BUY '+px(a.buy.close),'#2ea043','bottom'), ts=mk('SELL '+px(a.sell.close),'#da3633','top');
+  tb.style.bottom='34px';
+  const place=()=>{[[tb,buyT],[ts,sellT]].forEach(([t,tm])=>{const x=chart.timeScale().timeToCoordinate(tm);if(x==null){t.style.display='none';return;}t.style.display='';const w=t.offsetWidth,maxX=chart.timeScale().width()-w;t.style.left=Math.max(0,Math.min(maxX,x-w/2))+'px';});};
+  chart.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(place));
+  setTimeout(place,50);
+  chart.timeScale().fitContent();
+  const hv=document.getElementById('hv-'+a.sym), f=v=>v==null?'-':px(v.value);
+  chart.subscribeCrosshairMove(prm=>{
+    if(!prm.time||!prm.seriesData){hv.textContent='Hover the chart to read price, 50 SMA and band on any date.';return;}
+    const g=s=>prm.seriesData.get(s);
+    hv.innerHTML=`<b style="color:var(--txt)">${prm.time}</b> · close <b style="color:#4f8cff">${f(g(price))}</b> · top <span style="color:#f0616d">${f(g(up))}</span> · 50 SMA <span style="color:#9fb7ff">${f(g(sma))}</span> · bottom <span style="color:#f0616d">${f(g(lo))}</span>`;
+  });
+  new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth})).observe(el);
+}
+let TF='weekly';
+function setTF(tf){TF=tf;document.getElementById('btnW').className=tf==='weekly'?'':'ghost';document.getElementById('btnD').className=tf==='daily'?'':'ghost';renderTrades();renderCharts();}
+function renderCharts(){
+  ASSETS.forEach(a=>{
+    const d=PRICE_DATA[a.sym], el=document.getElementById('chart-'+a.sym); if(!d||!el) return;
+    const wk=TF==='weekly'; el.innerHTML='';
+    document.getElementById('tf-'+a.sym).textContent=(wk?'Weekly chart (1W)':'Daily chart (1D)')+' · '+d.src;
+    drawChart(el, wk?d.weekly:d.daily, 50, wk?'2026-03-01':'2026-07-01', '2026-09-14', wk?'2026-11-02':'2026-11-05', 340, a);
+  });
+}
+
+document.getElementById("cap").addEventListener("input",calc);
+renderRuleTable(); renderTrades(); renderCalc(); renderVal(); calc(); try{renderCharts()}catch(e){console.error(e)}
+</script>
+</body>
+</html>

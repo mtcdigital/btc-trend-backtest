@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$100K on the Bitcoin Trend Rule: what happened</title>
+<script src="lightweight-charts.js"></script>
+<script src="prices.js"></script>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--blue:#4f8cff;--red:#f0616d;--green:#3fb950;--gold:#f2b84b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:22px 16px 50px}
+  a{color:var(--blue)}
+  .toplink{display:block;text-align:center;background:rgba(79,140,255,.12);border:1px solid rgba(79,140,255,.4);border-radius:10px;padding:10px;font-weight:600;text-decoration:none;margin-bottom:22px}
+  h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+  h2{font-size:21px;margin:34px 0 12px;border-left:4px solid var(--gold);padding-left:10px}
+  .sub{color:var(--mut);margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .pos{color:var(--green)} .neg{color:var(--red)} .mut{color:var(--mut)}
+  .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .hero .lbl{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  .hero .val{font-size:40px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .bars{margin-top:16px}
+  .bar{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .bar .l{width:150px;font-size:14px}
+  .bar .t{flex:1;background:#0d1117;border-radius:6px}
+  .bar .f{height:28px;border-radius:6px}
+  .bar .v{width:100px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .flow{display:flex;gap:8px;flex-wrap:wrap}
+  .flow .step{flex:1;min-width:180px;text-align:center;padding:14px}
+  .flow .arrow{align-self:center;color:var(--mut);font-size:22px}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-top:6px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--txt)}
+  .chip b{font-size:15px} .chip .p{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .coin{margin-top:16px}
+  .coinhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .result{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:right}
+  .chartbox{height:300px;margin-top:10px;border-radius:10px;overflow:hidden}
+  .boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+  .ibox{background:#0d1117;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+  .ibox .big{font-size:20px;font-weight:700}
+  .note{font-size:14px;margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(242,184,75,.08);border-left:3px solid var(--gold)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<a class="toplink" href="detailed.html">🔎 For a more detailed version, click here</a>
+
+<h1>What if you put $100,000 on the Bitcoin trend rule?</h1>
+<p class="sub">6 coins, $16,667 in each. Bitcoin's chart told us when to buy and when to sell everything. Here's how it turned out.</p>
+
+<div class="card">
+  <div class="hero">
+    <div><div class="lbl">Followed the rule</div><div class="val pos" id="sysVal"></div><div class="mut" id="sysPct"></div></div>
+    <div><div class="lbl">Bought and never sold</div><div class="val neg" id="holdVal"></div><div class="mut" id="holdPct"></div></div>
+  </div>
+  <div class="bars" id="bars"></div>
+  <p style="margin:12px 0 0;font-size:18px" id="punch"></p>
+</div>
+
+<h2>The rule (that's it)</h2>
+<div class="flow">
+  <div class="card step"><div style="font-size:30px">🟢</div><b>Bitcoin closes ABOVE the band</b><div><span class="pill" style="background:rgba(63,185,80,.18);color:var(--green)">BUY EVERYTHING</span></div><div class="mut" style="font-size:13px;margin-top:4px">Sep 14, 2026</div></div>
+  <div class="arrow">→</div>
+  <div class="card step"><div style="font-size:30px">🧘</div><b>Bitcoin stays above or inside</b><div><span class="pill" style="background:rgba(242,184,75,.18);color:var(--gold)">HOLD</span></div><div class="mut" style="font-size:13px;margin-top:4px">52 days</div></div>
+  <div class="arrow">→</div>
+  <div class="card step"><div style="font-size:30px">🔴</div><b>Bitcoin closes BELOW the band</b><div><span class="pill" style="background:rgba(240,97,109,.18);color:var(--red)">SELL EVERYTHING</span></div><div class="mut" style="font-size:13px;margin-top:4px">Nov 5, 2026</div></div>
+</div>
+<p class="mut" style="font-size:14px;margin:8px 0 0">The band = Bitcoin's 50 moving average, plus or minus 3%. The 3% cushion keeps small wiggles from faking you out.</p>
+
+<h2>Each coin</h2>
+<div class="chips" id="chips"></div>
+<div class="legend" style="margin-top:14px"><span><i style="background:#4f8cff"></i>price</span><span><i style="background:#9fb7ff"></i>50-week average</span><span><i style="background:#f0616d"></i>±3% band</span><span>🟩 BUY</span><span>🟥 SELL</span></div>
+<div id="coins"></div>
+
+<footer>
+  One trade window only (bought Sep 14, sold Nov 5, 2026, using daily closing prices). Past results, not financial advice. "Never sold" uses Coinbase prices from Nov 28, 2026. Charts show weekly candles.
+  <br>Next: nothing needed, just send the link. · Built 2026-11-30 · ~60k tokens · ~$1.50
+</footer>
+</div>
+
+<script>
+const START = 100000;
+const ASSETS = [
+  { sym:"BTC",  name:"Bitcoin",     buy:78174.91,     sell:76010.12,     today:59554.4,
+    note:"Lost a little, but sold before Bitcoin dropped to about $59.5K." },
+  { sym:"PEPE", name:"Pepe",        buy:0.0000034532, sell:0.0000047843, today:0.00000347,
+    note:"Was still climbing when Bitcoin said sell. Selling locked in the gain; it later gave it all back." },
+  { sym:"ZRO",  name:"LayerZero",   buy:0.985,        sell:1.589,        today:1.0812,
+    note:"Best trade. Its own chart was already breaking down on sell day." },
+  { sym:"ZEC",  name:"Zcash",       buy:1163.68,      sell:1278.92,      today:733.32,
+    note:"Small win. Holding would have lost about 37%." },
+  { sym:"HYPE", name:"Hyperliquid", buy:80.325,       sell:76.607,       today:63.56,
+    note:"Small loss, but it kept falling after we sold." },
+  { sym:"PUMP", name:"Pump.fun",    buy:0.003677,     sell:0.003864,     today:0.002574,
+    note:"Small win. Holding would have lost about 30%." }
+];
+const each = START/ASSETS.length;
+const px = n => n<0.0001 ? n.toFixed(10) : n<1 ? String(+n.toPrecision(4)) : n.toLocaleString(undefined,{maximumFractionDigits:n>=1000?0:2});
+const usd = n => "$"+Math.round(n).toLocaleString();
+const pct = n => (n>=0?"+":"")+(n*100).toFixed(1)+"%";
+const cls = n => n>=0?"pos":"neg";
+ASSETS.forEach(a=>{a.r=a.sell/a.buy-1; a.h=a.today/a.buy-1; a.out=each*(1+a.r); a.hold=each*(1+a.h);});
+
+const sys = ASSETS.reduce((s,a)=>s+a.out,0), hold = ASSETS.reduce((s,a)=>s+a.hold,0);
+document.getElementById("sysVal").textContent = usd(sys);
+document.getElementById("sysPct").textContent = pct(sys/START-1)+" in 52 days (Sep 14 to Nov 5)";
+document.getElementById("holdVal").textContent = usd(hold);
+document.getElementById("holdPct").textContent = pct(hold/START-1)+" if you held to Nov 28";
+const mx = Math.max(START,sys,hold);
+const bar=(l,v,c)=>`<div class="bar"><div class="l">${l}</div><div class="t"><div class="f" style="width:${v/mx*100}%;background:${c}"></div></div><div class="v">${usd(v)}</div></div>`;
+document.getElementById("bars").innerHTML = bar("Started with",START,"#8b949e")+bar("Followed the rule",sys,"#3fb950")+bar("Never sold",hold,"#f0616d");
+document.getElementById("punch").innerHTML = `Following the rule left you <b class="pos">${usd(sys-hold)} ahead</b> of just holding.`;
+
+document.getElementById("chips").innerHTML = ASSETS.map(a=>`<a class="chip" href="#c-${a.sym}"><b>${a.sym}</b><div class="p ${cls(a.r)}">${pct(a.r)}</div><div class="mut" style="font-size:12px">${usd(each)} → ${usd(a.out)}</div></a>`).join("");
+
+document.getElementById("coins").innerHTML = ASSETS.map(a=>`<div class="card coin" id="c-${a.sym}">
+  <div class="coinhead">
+    <div><b style="font-size:22px">${a.sym}</b> <span class="mut">${a.name}</span></div>
+    <div><div class="result ${cls(a.r)}">${pct(a.r)}</div><div class="mut" style="font-size:13px;text-align:right">${usd(each)} → <b class="${cls(a.r)}">${usd(a.out)}</b></div></div>
+  </div>
+  <div class="chartbox" id="chart-${a.sym}"></div>
+  <div class="boxes">
+    <div class="ibox" style="border-left:4px solid var(--green)"><div class="mut">🟢 Bought Sep 14</div><div class="big">${px(a.buy)}</div></div>
+    <div class="ibox" style="border-left:4px solid var(--red)"><div class="mut">🔴 Sold Nov 5</div><div class="big">${px(a.sell)}</div></div>
+    <div class="ibox" style="border-left:4px solid var(--line)"><div class="mut">😬 If you never sold (Nov 28)</div><div class="big ${cls(a.h)}">${usd(a.hold)} <span style="font-size:14px">(${pct(a.h)})</span></div></div>
+  </div>
+  <div class="note">${a.note}</div>
+</div>`).join("");
+
+// Charts: weekly candles, 50-week average, ±3% band
+function smaBand(s,n){const o=[];for(let i=n-1;i<s.length;i++){let m=0;for(let j=i-n+1;j<=i;j++)m+=s[j][1];m/=n;o.push({time:s[i][0],sma:m,up:m*1.03,lo:m*0.97});}return o;}
+function draw(a){
+  const el=document.getElementById('chart-'+a.sym), series=PRICE_DATA[a.sym].weekly, from='2026-03-01', buyT='2026-09-14', sellT='2026-11-02';
+  const tinyP=series[series.length-1][1]<0.01;
+  const chart=LightweightCharts.createChart(el,{height:300,layout:{background:{color:'#0d1117'},textColor:'#8b949e'},grid:{vertLines:{color:'#1c2128'},horzLines:{color:'#1c2128'}},rightPriceScale:{borderColor:'#30363d',scaleMargins:{top:0.2,bottom:0.2}},timeScale:{borderColor:'#30363d'},localization:{priceFormatter:v=>tinyP?(v<0.0001?v.toFixed(8):v.toFixed(6)):v.toLocaleString(undefined,{maximumFractionDigits:v<10?3:0})},crosshair:{mode:0},handleScroll:false,handleScale:false});
+  const band=smaBand(series,50).filter(b=>b.time>=from);
+  const up=chart.addAreaSeries({lineColor:'#f0616d',lineWidth:1,topColor:'rgba(240,97,109,.22)',bottomColor:'rgba(240,97,109,.22)',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
+  const lo=chart.addAreaSeries({lineColor:'#f0616d',lineWidth:1,topColor:'#0d1117',bottomColor:'#0d1117',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
+  const sma=chart.addLineSeries({color:'#9fb7ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  up.setData(band.map(b=>({time:b.time,value:b.up})));lo.setData(band.map(b=>({time:b.time,value:b.lo})));sma.setData(band.map(b=>({time:b.time,value:b.sma})));
+  const vis=series.filter(d=>d[0]>=from), all=vis.map(d=>d[1]).concat(band.map(b=>b.up),band.map(b=>b.lo));
+  const mn=Math.min(...all), mxv=Math.max(...all);
+  const price=chart.addLineSeries({color:'#4f8cff',lineWidth:2.5,priceLineVisible:false,autoscaleInfoProvider:()=>({priceRange:{minValue:mn,maxValue:mxv}})});
+  price.setData(vis.map(d=>({time:d[0],value:d[1]})));
+  price.setMarkers([{time:buyT,position:'belowBar',color:'#3fb950',shape:'arrowUp',size:1},{time:sellT,position:'aboveBar',color:'#f0616d',shape:'arrowDown',size:1}]);
+  el.style.position='relative';
+  const mk=(txt,bg,pos)=>{const t=document.createElement('div');t.textContent=txt;t.style.cssText=`position:absolute;${pos}:6px;z-index:3;background:${bg};color:#fff;font:700 12px -apple-system,sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none`;el.appendChild(t);return t;};
+  const tb=mk('BUY '+px(a.buy),'#2ea043','bottom'), ts=mk('SELL '+px(a.sell),'#da3633','top'); tb.style.bottom='34px';
+  const place=()=>{[[tb,buyT],[ts,sellT]].forEach(([t,tm])=>{const x=chart.timeScale().timeToCoordinate(tm);if(x==null){t.style.display='none';return;}t.style.display='';const w=t.offsetWidth,maxX=chart.timeScale().width()-w;t.style.left=Math.max(0,Math.min(maxX,x-w/2))+'px';});};
+  chart.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(place));
+  chart.timeScale().fitContent(); setTimeout(place,60);
+  new ResizeObserver(()=>{chart.applyOptions({width:el.clientWidth});requestAnimationFrame(place);}).observe(el);
+}
+ASSETS.forEach(a=>{try{draw(a)}catch(e){console.error(e)}});
+</script>
+</body>
+</html>
