@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>$100K on the Bitcoin Trend Rule: what happened</title>
+<title>$10K per coin on the Bitcoin Trend Rule: what happened</title>
 <script src="lightweight-charts.js"></script>
 <script src="prices.js"></script>
 <style>
@@ -53,8 +53,8 @@
 
 <a class="toplink" href="detailed.html">🔎 For a more detailed version, click here</a>
 
-<h1>What if you put $100,000 on the Bitcoin trend rule?</h1>
-<p class="sub">6 coins, $16,667 in each. Bitcoin's chart told us when to buy and when to sell everything. Here's how it turned out.</p>
+<h1>What if you put $10,000 into each coin using the Bitcoin trend rule?</h1>
+<p class="sub">6 coins, $10,000 in each ($60,000 total). Bitcoin's chart told us when to buy and when to sell everything. Here's how it turned out.</p>
 
 <div class="card">
   <div class="hero">
@@ -67,13 +67,13 @@
 
 <h2>The rule (that's it)</h2>
 <div class="flow">
-  <div class="card step"><div style="font-size:30px">🟢</div><b>Bitcoin closes ABOVE the band</b><div><span class="pill" style="background:rgba(63,185,80,.18);color:var(--green)">BUY EVERYTHING</span></div><div class="mut" style="font-size:13px;margin-top:4px">Sep 14, 2026</div></div>
+  <div class="card step"><div style="font-size:30px">🟢</div><b>Bitcoin closes more than 3% ABOVE its 50-week average</b><div><span class="pill" style="background:rgba(63,185,80,.18);color:var(--green)">BUY EVERYTHING</span></div><div class="mut" style="font-size:13px;margin-top:4px">Sep 14, 2026</div></div>
   <div class="arrow">→</div>
-  <div class="card step"><div style="font-size:30px">🧘</div><b>Bitcoin stays above or inside</b><div><span class="pill" style="background:rgba(242,184,75,.18);color:var(--gold)">HOLD</span></div><div class="mut" style="font-size:13px;margin-top:4px">52 days</div></div>
+  <div class="card step"><div style="font-size:30px">🧘</div><b>Bitcoin stays within 3% of the average (or above)</b><div><span class="pill" style="background:rgba(242,184,75,.18);color:var(--gold)">HOLD</span></div><div class="mut" style="font-size:13px;margin-top:4px">52 days</div></div>
   <div class="arrow">→</div>
-  <div class="card step"><div style="font-size:30px">🔴</div><b>Bitcoin closes BELOW the band</b><div><span class="pill" style="background:rgba(240,97,109,.18);color:var(--red)">SELL EVERYTHING</span></div><div class="mut" style="font-size:13px;margin-top:4px">Nov 5, 2026</div></div>
+  <div class="card step"><div style="font-size:30px">🔴</div><b>Bitcoin closes more than 3% BELOW its 50-week average</b><div><span class="pill" style="background:rgba(240,97,109,.18);color:var(--red)">SELL EVERYTHING</span></div><div class="mut" style="font-size:13px;margin-top:4px">Nov 5, 2026</div></div>
 </div>
-<p class="mut" style="font-size:14px;margin:8px 0 0">The band = Bitcoin's 50-week moving average, plus or minus 3%. The 3% cushion keeps small wiggles from faking you out.</p>
+<p class="mut" style="font-size:14px;margin:8px 0 0">The band = Bitcoin's 50-week moving average, plus or minus 3%. That 3% cushion keeps small wiggles from faking you out.</p>
 
 <h2>Each coin</h2>
 <div class="chips" id="chips"></div>
@@ -82,12 +82,12 @@
 
 <footer>
   One trade window only (bought Sep 14, sold Nov 5, 2026, using daily closing prices). Past results, not financial advice. "Never sold" uses Coinbase prices from Nov 28, 2026. Charts show weekly candles.
-  <br>Next: nothing needed, just send the link. · Built 2026-11-30 · ~60k tokens · ~$1.50
+  <br>Next: nothing needed, just send the link. · Built 2026-11-30 · ~75k tokens · ~$1.80
 </footer>
 </div>
 
 <script>
-const START = 100000;
+const EACH = 10000;
 const ASSETS = [
   { sym:"BTC",  name:"Bitcoin",     buy:78174.91,     sell:76010.12,     today:59554.4,
     note:"Lost a little, but sold before Bitcoin dropped to about $59.5K." },
@@ -102,7 +102,7 @@ const ASSETS = [
   { sym:"PUMP", name:"Pump.fun",    buy:0.003677,     sell:0.003864,     today:0.002574,
     note:"Small win. Holding would have lost about 30%." }
 ];
-const each = START/ASSETS.length;
+const each = EACH, START = EACH*ASSETS.length;
 const px = n => n<0.0001 ? n.toFixed(10) : n<1 ? String(+n.toPrecision(4)) : n.toLocaleString(undefined,{maximumFractionDigits:n>=1000?0:2});
 const usd = n => "$"+Math.round(n).toLocaleString();
 const pct = n => (n>=0?"+":"")+(n*100).toFixed(1)+"%";
